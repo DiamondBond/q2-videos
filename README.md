@@ -71,7 +71,7 @@ MP4, M4V, MOV, MKV, WebM, AVI, MPG, MPEG, WMV, FLV, TS, M2TS, 3GP and OGV files,
 The Q2's processor is small and its screen is 375 by 320. A video made for it plays best, and leaves the card and the battery for music:
 
 ```
-ffmpeg -i film.mkv -vf scale=-2:320 -c:v libx264 -crf 23 -c:a aac -b:a 128k film.mp4
+ffmpeg -i film.mkv -vf scale=-2:320 -pix_fmt yuv420p -c:v libx264 -crf 23 -c:a aac -b:a 128k film.mp4
 ```
 
 - **AV1** can't be played: the Q2 has no decoder for it.
