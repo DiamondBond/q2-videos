@@ -25,7 +25,7 @@ Thumbnails are made in the background the first time Videos sees a video, while 
 | Key | Does |
 | --- | --- |
 | Wheel | The volume |
-| Centre | Turns the wheel to seeking, and back. It goes back by itself 3 seconds after the last turn |
+| Centre | Turns the wheel to seeking, and back. It goes back by itself 3 seconds after the last turn. Double press: the screen goes dark |
 | Play/Pause | Pause and resume. Held: Options |
 | Prev / Next | 10 seconds back or forward. Held: keeps going, faster. Next in a video's last 10 seconds ends it |
 | Return | Back to the list, the place kept |
@@ -33,6 +33,8 @@ Thumbnails are made in the background the first time Videos sees a video, while 
 On the screen: a tap shows the controls or hides them. With them showing, a tap in the middle pauses, a tap or a drag on the bar seeks, and **⋯** opens Options. A double tap on the left or right third of the picture skips 10 seconds.
 
 The controls show the video's name, the battery, and the bar with the time played and the time left; chapters are the gaps in the bar. Paused for a minute, the screen dims; paused for five, Videos closes and keeps the place, so the Q2 can sleep.
+
+Dark, the video plays on with the sound, for a pocket: the wheel, Play/Pause and Prev / Next work as before, Return and touches do nothing, and Centre lights the screen again. Hold Return to leave Videos in the dark. The screen is at its lowest brightness and black, not off, and the video is still decoded.
 
 The sound goes where Q2 Pod's does: the headphone jack, Bluetooth or a USB DAC. If the output is lost (a headset switched off), the video pauses and says so; Play/Pause tries it again.
 

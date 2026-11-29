@@ -1210,12 +1210,18 @@ static void run_seek(void) {
     CHECK(!num("m9", "seek") && says("end long.mp4 over"));
     /* the knob, on the bar where the place is; none out of seek mode */
     CHECK(count("m1", 28, 276, 48, 282, WHITE) > 10 && !count("m5", 0, 270, 374, 282, WHITE));
-    /* a double click is no way in and out again: its second Centre is not taken */
+    /* a double click darkens the screen, out of seek mode, as Q2 Pod's double press does; in the
+     * dark the wheel, a tap and Return change nothing on it and it plays on; Centre lights it */
     play("double", "long.mp4",
-         "1000 key 218\n1150 key 218\n1300 shot a\n1700 key 218\n"
-         "1800 shot b\n1900 key 170\n",
+         "1000 key 218\n1150 key 218\n1300 shot a\n1400 w -28\n1500 tap 187 160\n1600 key 170\n"
+         "1700 shot b\n2000 key 218\n2100 shot c\n2500 key 170\n",
          0);
-    CHECK(num("a", "seek") && !num("b", "seek"));
+    CHECK(num("a", "dim") == 2 && !num("a", "seek") && !num("a", "controls") &&
+          !rgb("a", 187, 160));
+    CHECK(num("b", "dim") == 2 && !num("b", "paused") && !count("b", 0, 0, 374, 319, WHITE));
+    CHECK(!num("c", "dim") && num("c", "controls") && !num("c", "seek") && moved("a", "c") > 500);
+    NEAR(num("c", "pos"), 2100, 60);
+    CHECK(says("end long.mp4 quit") && access(TMP "/q2-videos.dim", 0));
     /* Return leaves seek mode, going to the place chosen; the next ends the video */
     play("wheel-return", "long.mp4",
          "1000 key 218\n1100 w -56\n1150 key 170\n1500 shot a\n2000 key 170\n2500 shot never\n", 0);

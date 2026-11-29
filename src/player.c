@@ -29,7 +29,7 @@
 #define VOLUME_MS 1500
 #define BADGE_MS 800
 #define DISC_MS 800    /* the pause's disc, in the middle of the picture */
-#define CENTRE_GAP 250 /* a second Centre this soon is a double click's: not taken */
+#define CENTRE_GAP 250 /* a second Centre this soon is a double click's: the screen goes dark */
 #define NOTICE_MS 4000
 #define SEEK_SEND_MS 150  /* the wheel's seek is sent once it has rested this long */
 #define VOLUME_SETTLE 150 /* Q2 Pod's word on the volume counts once ours is this old */
@@ -115,6 +115,7 @@ enum { MENU_NONE, MENU_OPTIONS, MENU_AUDIO, MENU_SUBS, MENU_CHAPTERS };
 enum { ROW_AUDIO, ROW_SUBS, ROW_FIT, ROW_CHAPTERS, ROW_START }; /* what a row of Options does */
 enum { K_RETURN, K_PLAY, K_CENTRE, K_BACK, K_FWD, KEYS, FINGER = KEYS };
 enum { END_NOT, END_OVER, END_QUIT }; /* how a video ends: played out, or left */
+enum { LIT, DIMMED, DARK };           /* P.dim: paused a minute, dimmed; Centre twice, dark */
 
 static struct { /* the run's */
     const plat_t *plat;
@@ -318,6 +319,7 @@ static void notice(const char *text, long long now) {
 
 /* Up while it is paused, until a tap puts them away: not for the options' own pause. */
 static int controls_shown(long long now) {
+    if (P.dim == DARK) return 0;
     return (V.paused && !V.hidden && !V.resume) || now < V.controls_until || now < V.seek_until;
 }
 
@@ -541,6 +543,16 @@ static void menu_back(long long now) {
         menu_close(now);
 }
 
+/* Dimmed or dark, Q2 Pod's .dim file turns the panel to its lowest level; dark draws black on it
+ * too, so the screen looks off while the sound plays on. */
+static void dim_set(int to) {
+    if (to == LIT)
+        unlink(P.dim_path);
+    else if (P.dim == LIT)
+        close(open(P.dim_path, O_CREAT | O_WRONLY | O_CLOEXEC, 0644));
+    P.dim = to;
+}
+
 /* ---- Keys, the wheel, touches -------------------------------------------------------------- */
 
 static void side(int dir, int secs, int fresh, long long now) {
@@ -571,6 +583,10 @@ static void key(const event_t *e, long long now) {
     int ours = V.down[k] != 0;
     P.held &= ~(1u << k), V.down[k] = 0;
     if (!ours) return;
+    if (P.dim == DARK) { /* Centre lights it; Return, in a pocket, does nothing; the rest as lit */
+        if (k == K_CENTRE) dim_set(LIT), V.controls_until = now + CONTROLS_MS;
+        if (k == K_CENTRE || k == K_RETURN) return;
+    }
     if (V.state != ENG_READY) { /* any key leaves the message; Return a video still opening */
         if (V.state == ENG_FAILED || k == K_RETURN) V.end = END_QUIT;
         return;
@@ -581,8 +597,12 @@ static void key(const event_t *e, long long now) {
         toggle(now);
     else if (k == K_CENTRE && V.level)
         menu_choose(now);
-    else if (k == K_CENTRE) {                       /* seek mode on, or off with the place chosen */
-        if (now - V.centre_at < CENTRE_GAP) return; /* not in and out again */
+    else if (k == K_CENTRE) {                 /* seek mode on, or off with the place chosen */
+        if (now - V.centre_at < CENTRE_GAP) { /* twice: dark, as Q2 Pod's double press */
+            V.seek_until = V.controls_until = 0;
+            dim_set(DARK);
+            return;
+        }
         V.centre_at = now;
         seek_send(now);
         V.seek_until = now < V.seek_until ? 0 : now + CONTROLS_MS;
@@ -612,6 +632,7 @@ static void wheel(int travel, long long now) {
 }
 
 static void tap(int x, int y, long long now) {
+    if (P.dim == DARK) return;
     if (V.level) { /* a row is chosen; outside the box closes it */
         int at = menu_hit(&P.pop, &V.menu, x, y);
         if (at >= 0) V.menu.sel = at, menu_choose(now);
@@ -678,7 +699,7 @@ static void input(const event_t *e, long long now) {
     if (e->kind == 'f') eng_test(0, e->arg, 0);
     if (e->kind != 'k' && e->kind != 't' && e->kind != 'w') return;
     V.input_at = now;
-    if (P.dim) unlink(P.dim_path), P.dim = 0; /* any input brings the panel back */
+    if (P.dim == DIMMED) dim_set(LIT); /* any input brings the panel back */
     if (e->kind == 'k') key(e, now);
     if (e->kind == 'w') wheel(e->a, now);
     if (e->kind == 't') touch(e, now);
@@ -689,7 +710,7 @@ static void input(const event_t *e, long long now) {
 /* What has come due. */
 static void timers(long long now) {
     /* Play/Pause held: the options, or back a level in them */
-    if (V.down[K_PLAY] && now - V.down[K_PLAY] >= HOLD_MS) {
+    if (V.down[K_PLAY] && now - V.down[K_PLAY] >= HOLD_MS && P.dim != DARK) {
         V.down[K_PLAY] = 0;
         if (V.level)
             menu_back(now);
@@ -708,8 +729,7 @@ static void timers(long long now) {
         P.asked_at = 0;
         if (P.told >= 0 && P.told != P.volume) P.volume = P.told, V.volume_until = now + VOLUME_MS;
     }
-    if (V.paused && !P.dim && now - V.input_at >= DIM_MS)
-        P.dim = 1, close(open(P.dim_path, O_CREAT | O_WRONLY | O_CLOEXEC, 0644));
+    if (V.paused && P.dim == LIT && now - V.input_at >= DIM_MS) dim_set(DIMMED);
     if (V.paused && now - V.input_at >= IDLE_MS) V.end = END_QUIT;
     if (V.state == ENG_READY && !V.paused && now - V.saved_at >= SAVE_MS) place_save(now, 300);
     if (V.error_until && now >= V.error_until) V.end = END_QUIT;
@@ -826,10 +846,13 @@ static void frame(long long now, int force) {
                           o.target,
                           o.controls ? o.battery : 0,
                           o.controls && o.charging };
-    if (!V.s.fresh && !force && !memcmp(sig, drawn.v, sizeof sig)) return;
+    if (!force && (P.dim == DARK || !V.s.fresh) && !memcmp(sig, drawn.v, sizeof sig)) return;
     memcpy(drawn.v, sig, sizeof sig);
     const pix *out = P.cur;
-    if (osd_any(&o)) {
+    if (P.dim == DARK) { /* no picture: black */
+        for (int i = 0; i < PAGE_PX; ++i) P.page[i] = 0xff000000;
+        out = P.page;
+    } else if (osd_any(&o)) {
         if (!o.plain) memcpy(P.page, P.cur, PAGE_PX * sizeof(pix));
         osd_draw(P.page, &o);
         out = P.page;
