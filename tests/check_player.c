@@ -1121,7 +1121,8 @@ static void run_pause(void) {
          "2000 key 171\n61500 shot lit\n62500 shot dim\n63000 w -28\n63500 shot lit2\n"
          "123500 shot dim2\n362500 shot there\n363500 shot never\n",
          0);
-    CHECK(!num("lit", "dim") && num("dim", "dim") && !num("lit2", "dim") && num("dim2", "dim") &&
+    CHECK(!num("lit", "dim") && num("dim", "dim") && num("dim", "dimfile") &&
+          !num("lit2", "dimfile") && !num("lit2", "dim") && num("dim2", "dim") &&
           num("there", "paused"));
     CHECK(says("end h264-aac.mp4 quit pos=2") && !shot("never") && access(TMP "/q2-videos.dim", 0));
 }
@@ -1213,13 +1214,15 @@ static void run_seek(void) {
     /* a double click darkens the screen, out of seek mode, as Q2 Pod's double press does; in the
      * dark the wheel, a tap and Return change nothing on it and it plays on; Centre lights it */
     play("double", "long.mp4",
-         "1000 key 218\n1150 key 218\n1300 shot a\n1400 w -28\n1500 tap 187 160\n1600 key 170\n"
+         "1000 key 218\n1150 key 218\n1300 shot a\n1400 w -28\n1420 tap 50 160\n1450 tap 50 160\n"
+         "1600 key 170\n"
          "1700 shot b\n2000 key 218\n2100 shot c\n2500 key 170\n",
          0);
-    CHECK(num("a", "dim") == 2 && !num("a", "seek") && !num("a", "controls") &&
-          !rgb("a", 187, 160));
-    CHECK(num("b", "dim") == 2 && !num("b", "paused") && !count("b", 0, 0, 374, 319, WHITE));
-    CHECK(!num("c", "dim") && num("c", "controls") && !num("c", "seek") && moved("a", "c") > 500);
+    CHECK(num("a", "dim") == 2 && num("a", "dimfile") && !num("a", "seek") &&
+          !num("a", "controls") && !ink("a", 0, 0, 374, 319));
+    CHECK(num("b", "dim") == 2 && num("b", "dimfile") && !num("b", "paused") &&
+          !ink("b", 0, 0, 374, 319));
+    CHECK(!num("c", "dim") && !num("c", "dimfile") && num("c", "controls") && !num("c", "seek"));
     NEAR(num("c", "pos"), 2100, 60);
     CHECK(says("end long.mp4 quit") && access(TMP "/q2-videos.dim", 0));
     /* Return leaves seek mode, going to the place chosen; the next ends the video */

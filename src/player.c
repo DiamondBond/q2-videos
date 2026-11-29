@@ -599,7 +599,8 @@ static void key(const event_t *e, long long now) {
         menu_choose(now);
     else if (k == K_CENTRE) {                 /* seek mode on, or off with the place chosen */
         if (now - V.centre_at < CENTRE_GAP) { /* twice: dark, as Q2 Pod's double press */
-            V.seek_until = V.controls_until = 0;
+            seek_send(now);
+            V.seek_until = V.centre_at = 0;
             dim_set(DARK);
             return;
         }
@@ -632,7 +633,6 @@ static void wheel(int travel, long long now) {
 }
 
 static void tap(int x, int y, long long now) {
-    if (P.dim == DARK) return;
     if (V.level) { /* a row is chosen; outside the box closes it */
         int at = menu_hit(&P.pop, &V.menu, x, y);
         if (at >= 0) V.menu.sel = at, menu_choose(now);
@@ -698,6 +698,11 @@ static void input(const event_t *e, long long now) {
     if (e->kind == 's') V.shot = e->arg;
     if (e->kind == 'f') eng_test(0, e->arg, 0);
     if (e->kind != 'k' && e->kind != 't' && e->kind != 'w') return;
+    if (e->kind == 't' && P.dim == DARK) { /* a pocket's: no input at all */
+        if (e->what == 'u') P.held &= ~(1u << FINGER);
+        V.touching = V.drag = 0, V.pend_ms = -1;
+        return;
+    }
     V.input_at = now;
     if (P.dim == DIMMED) dim_set(LIT); /* any input brings the panel back */
     if (e->kind == 'k') key(e, now);
@@ -871,13 +876,14 @@ static void frame(long long now, int force) {
             "volume=%d "
             "told=%d menu=%d sel=%d "
             "sub=%d audio=%d fill=%d geom=%d,%d,%d,%d frames=%lld tone=%d level=%d lost=%d "
-            "silent=%d dim=%d badge=%d disc=%d target=%d "
+            "silent=%d dim=%d dimfile=%d badge=%d disc=%d target=%d "
             "serial=%d gain=%d queued=%lld spliced=%d battery=%d rows=%s| notice=%s| text=%s",
             V.shot, now, V.state, o.pos_ms, o.dur_ms, V.s.pic_ms, V.paused, o.controls, o.knob,
             o.volume, P.told, V.level, V.menu.sel, V.sub, V.audio, P.set.fill, V.s.geom.vx,
             V.s.geom.vy, V.s.geom.vw, V.s.geom.vh, V.s.frames, V.s.tone, V.s.level, V.s.lost,
-            V.s.silent, P.dim, o.badge, o.disc, o.target, V.s.serial, P.gain, V.s.queued,
-            V.s.spliced, o.controls ? o.battery : -1, rows, o.notice ? o.notice : "", text);
+            V.s.silent, P.dim, !access(P.dim_path, 0), o.badge, o.disc, o.target, V.s.serial,
+            P.gain, V.s.queued, V.s.spliced, o.controls ? o.battery : -1, rows,
+            o.notice ? o.notice : "", text);
         V.shot = 0;
     }
 }
