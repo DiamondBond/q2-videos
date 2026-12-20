@@ -20,7 +20,9 @@ void paths_init(void) {
     const char *card = getenv("VIDEOS_CARD"), *tmp = getenv("VIDEOS_TMP");
     if (card && *card && strlen(card) < sizeof card_dir) strcpy(card_dir, card);
     if (tmp && *tmp && strlen(tmp) < sizeof tmp_dir) strcpy(tmp_dir, tmp);
-    snprintf(state_dir, sizeof state_dir, "%s/.videos", card_dir);
+    const char *dir = getenv("Q2_APP_DIR");
+    if (dir && *dir && strlen(dir) < sizeof state_dir) strcpy(state_dir, dir);
+    else snprintf(state_dir, sizeof state_dir, "%s/.videos", card_dir);
 }
 
 char *file_get(const char *path, size_t *n) {

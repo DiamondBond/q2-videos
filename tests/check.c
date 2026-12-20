@@ -11,6 +11,10 @@
 static void check_common(void) {
     SAME(card_dir, "/mnt/mmc"), SAME(state_dir, "/mnt/mmc/.videos"), SAME(tmp_dir, "/tmp");
     setenv("VIDEOS_CARD", CARD, 1), setenv("VIDEOS_TMP", TMP, 1);
+    setenv("Q2_APP_DIR", CARD "/.q2/apps/videos", 1);
+    paths_init();
+    SAME(card_dir, CARD), SAME(state_dir, CARD "/.q2/apps/videos");
+    unsetenv("Q2_APP_DIR");
     paths_init();
     SAME(card_dir, CARD), SAME(state_dir, CARD "/.videos"), SAME(tmp_dir, TMP);
 

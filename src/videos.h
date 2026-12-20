@@ -24,7 +24,7 @@ int player_main(int argc, char **argv);
 /* Where things are. On the Q2 the card is /mnt/mmc and Q2 Pod's files are in /tmp; $VIDEOS_CARD
  * and $VIDEOS_TMP move them (the checks). main calls paths_init() before either role starts. */
 extern char card_dir[256];  /* the card */
-extern char state_dir[272]; /* card_dir/.videos, the app's folder: settings, marks, cache/ */
+extern char state_dir[272]; /* the app folder: settings, marks, cache/ */
 extern char tmp_dir[256];   /* q2-videos.lock, q2-videos.art/, the sockets, q2-addon.caps */
 void paths_init(void);
 
