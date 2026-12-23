@@ -85,7 +85,7 @@ ffmpeg -i film.mkv -vf scale=-2:320 -pix_fmt yuv420p -c:v libx264 -crf 23 -c:a a
 
 ## Files
 
-On the card, in `.videos/`: `settings`, `marks` (where you are in each video and what you chose for it, for the 500 played last) and `cache/` (the thumbnails). Updates keep them. Removing the app removes `.videos/`; your videos are not touched.
+Videos keeps its files in `.q2/apps/videos/` on the card, or in `.videos/` before Q2 Pod moves the app. These include `settings`, `marks` (where you are in each video and what you chose for it, for the 500 played last) and `cache/` (the thumbnails). Updates keep them. Removing the app deletes its app folder and keeps your videos.
 
 ## Building
 
